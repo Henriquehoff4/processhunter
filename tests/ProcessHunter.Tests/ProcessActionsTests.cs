@@ -1,4 +1,5 @@
 using ProcessHunter.Collectors;
+using ProcessHunter.Core;
 using Xunit;
 
 namespace ProcessHunter.Tests;
@@ -25,7 +26,7 @@ public class ProcessActionsTests
         // Executar Kill deve falhar imediatamente sem tentar encerrar o processo do Windows
         var killResult = ProcessActions.Kill(pid, name, tree: false);
         Assert.False(killResult.Ok);
-        Assert.Contains("Bloqueado", killResult.Message);
+        Assert.Contains(Lang.Pick("Blocked", "Bloqueado"), killResult.Message);
     }
 
     [Fact]
@@ -34,7 +35,7 @@ public class ProcessActionsTests
         int myPid = Environment.ProcessId;
         bool isProt = ProcessActions.IsProtected(myPid, "ProcessHunter.exe", out string reason);
         Assert.True(isProt);
-        Assert.Contains("próprio ProcessHunter", reason);
+        Assert.Contains(Lang.Pick("ProcessHunter itself", "próprio ProcessHunter"), reason);
     }
 
     [Fact]

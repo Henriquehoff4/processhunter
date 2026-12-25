@@ -45,13 +45,13 @@ internal static class ServicesProvider
                         using var k = root?.OpenSubKey(name);
                         if (k?.GetValue("Start") is int s)
                         {
-                            start = s switch { 0 => "Boot", 1 => "Sistema", 2 => "Automático", 3 => "Manual", 4 => "Desativado", _ => "?" };
-                            if (s == 2 && k.GetValue("DelayedAutostart") is int dl && dl == 1) start = "Automático (atrasado)";
+                            start = s switch { 0 => "Boot", 1 => Lang.Pick("System", "Sistema"), 2 => Lang.Pick("Automatic", "Automático"), 3 => "Manual", 4 => Lang.Pick("Disabled", "Desativado"), _ => "?" };
+                            if (s == 2 && k.GetValue("DelayedAutostart") is int dl && dl == 1) start = Lang.Pick("Automatic (delayed)", "Automático (atrasado)");
                         }
                     }
                     catch { }
-                    string st = state switch { 1 => "Parado", 2 => "Iniciando", 3 => "Parando", 4 => "Em execução", 5 => "Continuando", 6 => "Pausando", 7 => "Pausado", _ => "?" };
-                    string tp = (type & 0x20) != 0 ? "Compartilhado" : (type & 0x10) != 0 ? "Próprio" : "Driver/Outro";
+                    string st = state switch { 1 => Lang.Pick("Stopped", "Parado"), 2 => Lang.Pick("Starting", "Iniciando"), 3 => Lang.Pick("Stopping", "Parando"), 4 => Lang.Pick("Running", "Em execução"), 5 => Lang.Pick("Resuming", "Continuando"), 6 => Lang.Pick("Pausing", "Pausando"), 7 => Lang.Pick("Paused", "Pausado"), _ => "?" };
+                    string tp = (type & 0x20) != 0 ? Lang.Pick("Shared", "Compartilhado") : (type & 0x10) != 0 ? Lang.Pick("Own", "Próprio") : Lang.Pick("Driver/Other", "Driver/Outro");
                     list.Add(new ServiceRow(name, disp, st, start, pid, tp));
                 }
             }
@@ -66,9 +66,9 @@ internal static class StartupProvider
 {
     static readonly (RegistryHive Hive, string Key, string Approved, string Scope)[] Runs =
     {
-        (RegistryHive.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\Run", @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run", "Usuário"),
-        (RegistryHive.LocalMachine, @"Software\Microsoft\Windows\CurrentVersion\Run", @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run", "Máquina"),
-        (RegistryHive.LocalMachine, @"Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Run", @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run32", "Máquina (32 bits)"),
+        (RegistryHive.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\Run", @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run", Lang.Pick("User", "Usuário")),
+        (RegistryHive.LocalMachine, @"Software\Microsoft\Windows\CurrentVersion\Run", @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run", Lang.Pick("Machine", "Máquina")),
+        (RegistryHive.LocalMachine, @"Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Run", @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run32", Lang.Pick("Machine (32-bit)", "Máquina (32 bits)")),
     };
 
     public static List<StartupRow> GetAll()
@@ -90,8 +90,8 @@ internal static class StartupProvider
             }
             catch { }
         }
-        AddFolder(list, Environment.GetFolderPath(Environment.SpecialFolder.Startup), "Pasta Inicializar (usuário)", "Usuário");
-        AddFolder(list, Environment.GetFolderPath(Environment.SpecialFolder.CommonStartup), "Pasta Inicializar (todos)", "Máquina");
+        AddFolder(list, Environment.GetFolderPath(Environment.SpecialFolder.Startup), Lang.Pick("Startup folder (user)", "Pasta Inicializar (usuário)"), Lang.Pick("User", "Usuário"));
+        AddFolder(list, Environment.GetFolderPath(Environment.SpecialFolder.CommonStartup), Lang.Pick("Startup folder (everyone)", "Pasta Inicializar (todos)"), Lang.Pick("Machine", "Máquina"));
         return list;
     }
 
@@ -125,13 +125,13 @@ public static class ProcessActions
     public static bool IsProtected(int pid, string name, out string reason)
     {
         reason = "";
-        if (pid <= 4) { reason = "Processo central do kernel do Windows."; return true; }
-        if (pid == Environment.ProcessId) { reason = "Este é o próprio ProcessHunter."; return true; }
+        if (pid <= 4) { reason = Lang.Pick("Core process of the Windows kernel.", "Processo central do kernel do Windows."); return true; }
+        if (pid == Environment.ProcessId) { reason = Lang.Pick("This is ProcessHunter itself.", "Este é o próprio ProcessHunter."); return true; }
         if (CriticalNames.Contains(name))
         {
             reason = name.Equals("explorer.exe", StringComparison.OrdinalIgnoreCase)
-                ? "Shell do Windows (barra de tarefas e área de trabalho). Reinicie-o pelo Gerenciador de Tarefas do Windows, se necessário."
-                : "Componente crítico do Windows ou da segurança; encerrá-lo pode causar tela azul, perda de sessão ou desproteção.";
+                ? Lang.Pick("Windows shell (taskbar and desktop). Restart it from the Windows Task Manager, if needed.", "Shell do Windows (barra de tarefas e área de trabalho). Reinicie-o pelo Gerenciador de Tarefas do Windows, se necessário.")
+                : Lang.Pick("Critical Windows or security component; ending it may cause a blue screen, end your session or leave the PC unprotected.", "Componente crítico do Windows ou da segurança; encerrá-lo pode causar tela azul, perda de sessão ou desproteção.");
             return true;
         }
         return false;
@@ -139,30 +139,30 @@ public static class ProcessActions
 
     public static ProcessActionResult Kill(int pid, string name, bool tree)
     {
-        if (IsProtected(pid, name, out var why)) return ProcessActionResult.Fail("Bloqueado: " + why);
+        if (IsProtected(pid, name, out var why)) return ProcessActionResult.Fail(Lang.Pick("Blocked: ", "Bloqueado: ") + why);
         try
         {
             using var p = Process.GetProcessById(pid);
-            if (p.StartTime > DateTime.Now) return ProcessActionResult.Fail("PID reutilizado.");
+            if (p.StartTime > DateTime.Now) return ProcessActionResult.Fail(Lang.Pick("The PID was reused.", "PID reutilizado."));
             p.Kill(tree);
-            return ProcessActionResult.Success($"Processo {name} ({pid}) encerrado.");
+            return ProcessActionResult.Success(Lang.Pick($"Process {name} ({pid}) ended.", $"Processo {name} ({pid}) encerrado."));
         }
-        catch (ArgumentException) { return ProcessActionResult.Fail("O processo já não existe."); }
-        catch (Exception e) { return ProcessActionResult.Fail("Falha ao encerrar: " + e.Message + " (pode exigir execução como administrador)"); }
+        catch (ArgumentException) { return ProcessActionResult.Fail(Lang.Pick("The process no longer exists.", "O processo já não existe.")); }
+        catch (Exception e) { return ProcessActionResult.Fail(Lang.Pick("Could not end the process: ", "Falha ao encerrar: ") + e.Message + Lang.Pick(" (it may need to run as administrator)", " (pode exigir execução como administrador)")); }
     }
 
     public static ProcessActionResult SetPriority(int pid, string name, ProcessPriorityClass cls)
     {
-        if (pid <= 4) return ProcessActionResult.Fail("Processo do sistema.");
-        if (cls == ProcessPriorityClass.RealTime) return ProcessActionResult.Fail("Prioridade 'Tempo real' foi desativada por segurança: pode travar o sistema.");
+        if (pid <= 4) return ProcessActionResult.Fail(Lang.Pick("System process.", "Processo do sistema."));
+        if (cls == ProcessPriorityClass.RealTime) return ProcessActionResult.Fail(Lang.Pick("'Realtime' priority is turned off for safety: it can freeze the system.", "Prioridade 'Tempo real' foi desativada por segurança: pode travar o sistema."));
         uint v = cls switch
         {
             ProcessPriorityClass.Idle => 0x40, ProcessPriorityClass.BelowNormal => 0x4000, ProcessPriorityClass.Normal => 0x20,
             ProcessPriorityClass.AboveNormal => 0x8000, ProcessPriorityClass.High => 0x80, _ => 0x20
         };
         var h = Win32.OpenProcess(Win32.PROCESS_SET_INFORMATION | Win32.PROCESS_QUERY_LIMITED_INFORMATION, false, pid);
-        if (h == IntPtr.Zero) return ProcessActionResult.Fail("Acesso negado (processo de outro usuário/protegido).");
-        try { return Win32.SetPriorityClass(h, v) ? ProcessActionResult.Success("Prioridade alterada.") : ProcessActionResult.Fail("Windows recusou a alteração."); }
+        if (h == IntPtr.Zero) return ProcessActionResult.Fail(Lang.Pick("Access denied (process of another user or protected).", "Acesso negado (processo de outro usuário/protegido)."));
+        try { return Win32.SetPriorityClass(h, v) ? ProcessActionResult.Success(Lang.Pick("Priority changed.", "Prioridade alterada.")) : ProcessActionResult.Fail(Lang.Pick("Windows refused the change.", "Windows recusou a alteração.")); }
         finally { Win32.CloseHandle(h); }
     }
 

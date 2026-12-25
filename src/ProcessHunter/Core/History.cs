@@ -113,7 +113,7 @@ public sealed class HistoryStore
         if (recs.Count == 0) return null;
         var peak = recs.MaxBy(metric)!;
         var t = top(peak).MaxBy(e => e.Value);
-        return (peak, t == null ? "(sem dados de processo)" : $"{t.Name} ({t.Value:0.#})");
+        return (peak, t == null ? Lang.Pick("(no process data)", "(sem dados de processo)") : $"{t.Name} ({t.Value:0.#})");
     }
 }
 
@@ -135,7 +135,7 @@ public static class Exporter
     public static string ProcessesCsv(IEnumerable<ProcSample> procs)
     {
         var sb = new StringBuilder();
-        sb.AppendLine("PID,PPID,Nome,CPU_%,RAM_Privada_MB,ConjuntoTrabalho_MB,GPU_%,VRAM_Dedicada_MB,ES_MBps,Threads,Handles,Caminho,Usuario,Fornecedor,Assinatura,Inicio");
+        sb.AppendLine(Lang.Pick("PID,PPID,Name,CPU_%,Private_RAM_MB,WorkingSet_MB,GPU_%,Dedicated_VRAM_MB,IO_MBps,Threads,Handles,Path,User,Vendor,Signature,Started", "PID,PPID,Nome,CPU_%,RAM_Privada_MB,ConjuntoTrabalho_MB,GPU_%,VRAM_Dedicada_MB,ES_MBps,Threads,Handles,Caminho,Usuario,Fornecedor,Assinatura,Inicio"));
         foreach (var p in procs)
             sb.AppendLine(string.Join(",", p.Pid, p.ParentPid, Esc(Safe(p.Name)), p.Cpu.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture),
                 (p.Private / 1048576.0).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture), (p.WorkingSet / 1048576.0).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture),
@@ -149,7 +149,7 @@ public static class Exporter
     {
         var sb = new StringBuilder();
         var ci = System.Globalization.CultureInfo.InvariantCulture;
-        sb.AppendLine("Hora,CPU_%,RAM_%,GPU_%,VRAM_%,GPU_C,CPU_zona_C,Disco_Leitura_MBps,Disco_Escrita_MBps,Rede_Down_MBps,Rede_Up_MBps,TopCPU,TopRAM,TopGPU");
+        sb.AppendLine(Lang.Pick("Time,CPU_%,RAM_%,GPU_%,VRAM_%,GPU_C,CPU_zone_C,Disk_Read_MBps,Disk_Write_MBps,Net_Down_MBps,Net_Up_MBps,TopCPU,TopRAM,TopGPU", "Hora,CPU_%,RAM_%,GPU_%,VRAM_%,GPU_C,CPU_zona_C,Disco_Leitura_MBps,Disco_Escrita_MBps,Rede_Down_MBps,Rede_Up_MBps,TopCPU,TopRAM,TopGPU"));
         string F(double? d) => d.HasValue ? d.Value.ToString("0.0", ci) : "";
         string T(List<TopEntry> l) => l.Count == 0 ? "" : $"{l[0].Name} ({l[0].Value.ToString("0.#", ci)})";
         foreach (var r in recs)

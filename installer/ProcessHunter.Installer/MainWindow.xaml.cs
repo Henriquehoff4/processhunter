@@ -3,6 +3,7 @@ using System.IO;
 using System.Reflection;
 using System.Windows;
 using Microsoft.Win32;
+using ProcessHunter.Core;
 
 namespace ProcessHunter.Installer;
 
@@ -26,7 +27,7 @@ public partial class MainWindow : Window
         BtnInstall.IsEnabled = false;
         BtnCancel.IsEnabled = false;
         PbStatus.Visibility = Visibility.Visible;
-        TxtStatus.Text = "Extraindo arquivos do ProcessHunter...";
+        TxtStatus.Text = Lang.Pick("Extracting the ProcessHunter files...", "Extraindo arquivos do ProcessHunter...");
 
         // Captura o estado dos checkboxes na thread da UI antes de partir
         // para a thread de segundo plano (controles WPF não podem ser lidos
@@ -55,6 +56,7 @@ public partial class MainWindow : Window
                 }
 
                 // Cria Desinstalador simples
+                string uninstalled = Lang.Pick("ProcessHunter was uninstalled.", "ProcessHunter foi desinstalado com sucesso.");
                 string uninstallerPath = Path.Combine(targetDir, "Uninstall.cmd");
                 File.WriteAllText(uninstallerPath, $@"@echo off
 taskkill /F /IM ProcessHunter.exe >nul 2>&1
@@ -63,7 +65,7 @@ reg delete ""HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\ProcessHun
 del /q ""{Environment.GetFolderPath(Environment.SpecialFolder.Desktop)}\ProcessHunter.lnk"" >nul 2>&1
 del /q ""{Environment.GetFolderPath(Environment.SpecialFolder.StartMenu)}\Programs\ProcessHunter.lnk"" >nul 2>&1
 rmdir /s /q ""{targetDir}"" >nul 2>&1
-echo ProcessHunter foi desinstalado com sucesso.
+echo {uninstalled}
 pause
 ");
 
@@ -86,7 +88,7 @@ pause
                 RegisterUninstall(targetDir, exePath, uninstallerPath);
             });
 
-            TxtStatus.Text = "Instalação concluída com sucesso!";
+            TxtStatus.Text = Lang.Pick("Installation finished.", "Instalação concluída com sucesso!");
 
             if (ChkLaunch.IsChecked == true)
             {
@@ -97,12 +99,12 @@ pause
                 }
             }
 
-            MessageBox.Show("ProcessHunter foi instalado com sucesso!", "ProcessHunter", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(Lang.Pick("ProcessHunter was installed.", "ProcessHunter foi instalado com sucesso!"), "ProcessHunter", MessageBoxButton.OK, MessageBoxImage.Information);
             Close();
         }
         catch (Exception ex)
         {
-            MessageBox.Show("Erro durante a instalação: " + ex.Message, "Falha na Instalação", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(Lang.Pick("Error during installation: ", "Erro durante a instalação: ") + ex.Message, Lang.Pick("Installation Failed", "Falha na Instalação"), MessageBoxButton.OK, MessageBoxImage.Error);
             BtnInstall.IsEnabled = true;
             BtnCancel.IsEnabled = true;
             PbStatus.Visibility = Visibility.Collapsed;
@@ -132,7 +134,7 @@ pause
         {
             using var key = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\ProcessHunter");
             key.SetValue("DisplayName", "ProcessHunter — Ultimate System Monitor");
-            key.SetValue("DisplayVersion", "1.0.0");
+            key.SetValue("DisplayVersion", "1.1.0");
             key.SetValue("Publisher", "ProcessHunter");
             key.SetValue("InstallLocation", installDir);
             key.SetValue("DisplayIcon", exePath);

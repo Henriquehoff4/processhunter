@@ -71,7 +71,7 @@ public partial class MainWindow : Window
     void LoadSettingsToUi()
     {
         TxtCpuModel.Text = _engine.CpuName;
-        TxtCpuCoresInfo.Text = $"{_engine.PhysicalCores} núcleos físicos · {_engine.LogicalCores} threads";
+        TxtCpuCoresInfo.Text = Lang.Pick($"{_engine.PhysicalCores} physical cores · {_engine.LogicalCores} threads", $"{_engine.PhysicalCores} núcleos físicos · {_engine.LogicalCores} threads");
         GpuTabName.Text = _engine.LastGpu.Name;
 
         // Intervalo
@@ -140,11 +140,12 @@ public partial class MainWindow : Window
         if (_overlay.IsVisible) _overlay.UpdateMetrics(sys);
 
         // 3. Status Bar
-        StatusUptime.Text = $"Tempo de Atividade: {Fmt.Duration(sys.Uptime)}";
-        StatusProcs.Text = $"Processos: {sys.ProcessCount}";
+        StatusUptime.Text = Lang.Pick($"Uptime: {Fmt.Duration(sys.Uptime)}", $"Tempo de Atividade: {Fmt.Duration(sys.Uptime)}");
+        StatusProcs.Text = Lang.Pick($"Processes: {sys.ProcessCount}", $"Processos: {sys.ProcessCount}");
         StatusThreads.Text = $"Threads: {sys.ThreadCount}";
         StatusHandles.Text = $"Handles: {sys.HandleCount}";
-        StatusTickTime.Text = $"Coleta: {data.TickMs:0.0} ms";
+        StatusTickTime.Text = Lang.Pick($"Collection: {data.TickMs:0.0} ms", $"Coleta: {data.TickMs:0.0} ms");
+        TxtEngineStatus.Text = sys.Gpu.NvmlAvailable ? "NtQuerySys + NVML OK" : "NtQuerySys OK";
         TxtSelfOverhead.Text = $"CPU: {data.SelfCpu:0.0}% · RAM: {Fmt.Bytes(data.SelfWorkingSet)}";
 
         // Atualiza a Tab ativa
@@ -195,8 +196,8 @@ public partial class MainWindow : Window
         // RAM
         TxtRamTotal.Text = $"Total: {Fmt.Bytes(sys.MemTotal)}";
         TxtRamPct.Text = $"{sys.MemPercent:0.0}%";
-        TxtRamAvail.Text = $"Disponível: {Fmt.Bytes(sys.MemAvail)}";
-        TxtCommit.Text = $"Comprometida: {Fmt.Bytes(sys.CommitUsed)} / {Fmt.Bytes(sys.CommitLimit)} ({sys.CommitPercent:0}%)";
+        TxtRamAvail.Text = Lang.Pick($"Available: {Fmt.Bytes(sys.MemAvail)}", $"Disponível: {Fmt.Bytes(sys.MemAvail)}");
+        TxtCommit.Text = Lang.Pick($"Committed: {Fmt.Bytes(sys.CommitUsed)} / {Fmt.Bytes(sys.CommitLimit)} ({sys.CommitPercent:0}%)", $"Comprometida: {Fmt.Bytes(sys.CommitUsed)} / {Fmt.Bytes(sys.CommitLimit)} ({sys.CommitPercent:0}%)");
         TxtCache.Text = $"Cache: {Fmt.Bytes(sys.Cached)}";
         SpkRam.Values = _engine.Rings.Mem.Tail(60);
 
@@ -214,9 +215,9 @@ public partial class MainWindow : Window
         // Discos
         double totalDisk = sys.DiskReadBps + sys.DiskWriteBps;
         TxtDiskSpeed.Text = $"{totalDisk / 1048576.0:0.0} MB/s";
-        TxtDiskActive.Text = $"Ativo: {sys.DiskBusyPct:0}%";
+        TxtDiskActive.Text = Lang.Pick($"Active: {sys.DiskBusyPct:0}%", $"Ativo: {sys.DiskBusyPct:0}%");
         TxtDiskRW.Text = $"R: {sys.DiskReadBps / 1048576.0:0.0} MB/s · W: {sys.DiskWriteBps / 1048576.0:0.0} MB/s";
-        TxtDiskLat.Text = $"Latência: {sys.DiskLatencyMs:0.#} ms (Fila: {sys.DiskQueue:0.#})";
+        TxtDiskLat.Text = Lang.Pick($"Latency: {sys.DiskLatencyMs:0.#} ms (Queue: {sys.DiskQueue:0.#})", $"Latência: {sys.DiskLatencyMs:0.#} ms (Fila: {sys.DiskQueue:0.#})");
         var diskTail = _engine.Rings.DiskRead.Tail(60);
         var diskWriteTail = _engine.Rings.DiskWrite.Tail(60);
         float[] diskSum = new float[diskTail.Length];
@@ -344,10 +345,10 @@ public partial class MainWindow : Window
     {
         GpuTabName.Text = gpu.Name;
         GpuTabDriver.Text = string.IsNullOrEmpty(gpu.Driver) ? "Driver: N/A" : $"Driver: {gpu.Driver}";
-        GpuTabStatus.Text = gpu.NvmlAvailable ? "NVML Nativo Ativo + Contadores de Motor Direct3D" : (gpu.NvmlError ?? "NVML Indisponível");
+        GpuTabStatus.Text = gpu.NvmlAvailable ? Lang.Pick("Native NVML on + Direct3D engine counters", "NVML Nativo Ativo + Contadores de Motor Direct3D") : (gpu.NvmlError ?? Lang.Pick("NVML unavailable", "NVML Indisponível"));
 
         GpuDetailPct.Text = gpu.Utilization.HasValue ? $"{gpu.Utilization.Value:0}%" : "0%";
-        GpuMemCtrlPct.Text = gpu.MemControllerUtil.HasValue ? $"Contr. Memória: {gpu.MemControllerUtil.Value:0}%" : "Contr. Memória: —";
+        GpuMemCtrlPct.Text = gpu.MemControllerUtil.HasValue ? Lang.Pick($"Memory ctrl.: {gpu.MemControllerUtil.Value:0}%", $"Contr. Memória: {gpu.MemControllerUtil.Value:0}%") : Lang.Pick("Memory ctrl.: —", "Contr. Memória: —");
 
         if (gpu.VramTotal.HasValue && gpu.VramUsed.HasValue)
         {
@@ -359,19 +360,19 @@ public partial class MainWindow : Window
         else
         {
             GpuDetailVram.Text = "—";
-            GpuVramBarText.Text = "Informações de VRAM indisponíveis";
+            GpuVramBarText.Text = Lang.Pick("VRAM information unavailable", "Informações de VRAM indisponíveis");
             PbVram.Value = 0;
         }
-        GpuDetailVramShared.Text = gpu.SharedUsed.HasValue ? $"Compartilhada: {Fmt.Bytes(gpu.SharedUsed.Value)}" : "Compartilhada: 0 MB";
+        GpuDetailVramShared.Text = gpu.SharedUsed.HasValue ? Lang.Pick($"Shared: {Fmt.Bytes(gpu.SharedUsed.Value)}", $"Compartilhada: {Fmt.Bytes(gpu.SharedUsed.Value)}") : Lang.Pick("Shared: 0 MB", "Compartilhada: 0 MB");
 
         GpuDetailCoreClock.Text = gpu.CoreClock.HasValue ? $"{gpu.CoreClock.Value:0} MHz" : "—";
-        GpuDetailMemClock.Text = gpu.MemClock.HasValue ? $"Memória: {gpu.MemClock.Value:0} MHz" : "Memória: —";
+        GpuDetailMemClock.Text = gpu.MemClock.HasValue ? Lang.Pick($"Memory: {gpu.MemClock.Value:0} MHz", $"Memória: {gpu.MemClock.Value:0} MHz") : Lang.Pick("Memory: —", "Memória: —");
 
         GpuDetailTemp.Text = gpu.Temperature.HasValue ? $"{gpu.Temperature.Value:0} °C" : "—";
         GpuDetailPower.Text = gpu.PowerW.HasValue ? $"{gpu.PowerW.Value:0} W" : "—";
-        GpuDetailFan.Text = gpu.FanPercent.HasValue ? $"Ventoinha: {gpu.FanPercent.Value:0}%" : "Ventoinha: —";
-        GpuTabPState.Text = gpu.PState.HasValue ? $"Estado: P{gpu.PState.Value}" : "Estado: —";
-        GpuTabThrottle.Text = string.IsNullOrEmpty(gpu.ThrottleReasons) ? "Throttling: Nenhum" : $"Throttling: {gpu.ThrottleReasons}";
+        GpuDetailFan.Text = gpu.FanPercent.HasValue ? Lang.Pick($"Fan: {gpu.FanPercent.Value:0}%", $"Ventoinha: {gpu.FanPercent.Value:0}%") : Lang.Pick("Fan: —", "Ventoinha: —");
+        GpuTabPState.Text = gpu.PState.HasValue ? Lang.Pick($"State: P{gpu.PState.Value}", $"Estado: P{gpu.PState.Value}") : Lang.Pick("State: —", "Estado: —");
+        GpuTabThrottle.Text = string.IsNullOrEmpty(gpu.ThrottleReasons) ? Lang.Pick("Throttling: None", "Throttling: Nenhum") : $"Throttling: {gpu.ThrottleReasons}";
 
         // Motores
         var engVm = gpu.Engines.Select(e => new { Engine = e.Engine, Util = e.Util, UtilText = $"{e.Util:0.#}%" }).ToList();
@@ -393,8 +394,8 @@ public partial class MainWindow : Window
         {
             SensorBanner.Visibility = Visibility.Collapsed;
             SensorStatus.Text = _settings.DeepSensorsEnabled
-                ? "Inicializando motor de sensores..."
-                : "Sensores profundos desabilitados.";
+                ? Lang.Pick("Starting the sensor engine...", "Inicializando motor de sensores...")
+                : Lang.Pick("Deep sensors are off.", "Sensores profundos desabilitados.");
             return;
         }
 
@@ -403,8 +404,8 @@ public partial class MainWindow : Window
         {
             SensorBanner.Visibility = Visibility.Visible;
             SensorBannerText.Text = needsElevation
-                ? "Os sensores ring-0 (temperatura por núcleo, ventoinhas e tensões) exigem que o ProcessHunter seja executado como administrador."
-                : (d.Error ?? "Motor de sensores indisponível neste hardware.");
+                ? Lang.Pick("The ring-0 sensors (temperature per core, fans and voltages) need ProcessHunter to run as administrator.", "Os sensores ring-0 (temperatura por núcleo, ventoinhas e tensões) exigem que o ProcessHunter seja executado como administrador.")
+                : (d.Error ?? Lang.Pick("Sensor engine unavailable on this hardware.", "Motor de sensores indisponível neste hardware."));
             BtnElevate.Visibility = needsElevation ? Visibility.Visible : Visibility.Collapsed;
         }
         else
@@ -414,16 +415,16 @@ public partial class MainWindow : Window
 
         double? headline = d.CpuPackageTempC ?? d.CpuMaxCoreTempC;
         SensorCpuTemp.Text = headline.HasValue ? $"{headline.Value:0} °C" : "—";
-        SensorCpuTempSub.Text = d.CpuPackageTempC.HasValue ? "Temperatura do package"
-            : d.CpuMaxCoreTempC.HasValue ? "Núcleo mais quente (Tctl/Tdie)" : "Sem leitura de temperatura da CPU";
-        SensorCoreTempMax.Text = d.CpuMaxCoreTempC.HasValue ? $"Núcleo máx.: {d.CpuMaxCoreTempC.Value:0} °C" : "Núcleo máx.: —";
+        SensorCpuTempSub.Text = d.CpuPackageTempC.HasValue ? Lang.Pick("Package temperature", "Temperatura do package")
+            : d.CpuMaxCoreTempC.HasValue ? Lang.Pick("Hottest core (Tctl/Tdie)", "Núcleo mais quente (Tctl/Tdie)") : Lang.Pick("No CPU temperature reading", "Sem leitura de temperatura da CPU");
+        SensorCoreTempMax.Text = d.CpuMaxCoreTempC.HasValue ? Lang.Pick($"Max core: {d.CpuMaxCoreTempC.Value:0} °C", $"Núcleo máx.: {d.CpuMaxCoreTempC.Value:0} °C") : Lang.Pick("Max core: —", "Núcleo máx.: —");
         SensorCpuPower.Text = d.CpuPackagePowerW.HasValue ? $"{d.CpuPackagePowerW.Value:0.#} W" : "—";
 
         double? volt = d.CpuCoreVoltage ?? d.CpuVid;
         SensorCoreVoltage.Text = volt.HasValue ? $"{volt.Value:0.###} V" : "—";
-        SensorCoreVoltageSub.Text = d.CpuCoreVoltage.HasValue ? "Vcore medido pelo chip Super I/O da placa."
-            : d.CpuVid.HasValue ? "VID pedido pela CPU; a placa não expõe o Vcore medido."
-            : "Sem leitura de tensão do núcleo.";
+        SensorCoreVoltageSub.Text = d.CpuCoreVoltage.HasValue ? Lang.Pick("Vcore measured by the board's Super I/O chip.", "Vcore medido pelo chip Super I/O da placa.")
+            : d.CpuVid.HasValue ? Lang.Pick("VID requested by the CPU; the board does not expose the measured Vcore.", "VID pedido pela CPU; a placa não expõe o Vcore medido.")
+            : Lang.Pick("No core voltage reading.", "Sem leitura de tensão do núcleo.");
         SensorDimmTemp.Text = d.MaxDimmTempC.HasValue ? $"{d.MaxDimmTempC.Value:0} °C" : "—";
 
         SetSensorList(ListCoreTemps, EmptyCoreTemps, d.CoreTemps, "°C");
@@ -433,8 +434,8 @@ public partial class MainWindow : Window
         SetSensorList(ListStorageTemps, EmptyStorageTemps, d.StorageTemps, "°C");
 
         SensorStatus.Text = d.Available
-            ? $"LibreHardwareMonitorLib ativo · {d.CoreTemps.Count} núcleos · {d.Fans.Count} ventoinhas · {d.Voltages.Count} tensões"
-            : (d.Error ?? (d.NeedsElevation ? "Aguardando permissão de administrador." : "Indisponível"));
+            ? Lang.Pick($"LibreHardwareMonitorLib on · {d.CoreTemps.Count} cores · {d.Fans.Count} fans · {d.Voltages.Count} voltages", $"LibreHardwareMonitorLib ativo · {d.CoreTemps.Count} núcleos · {d.Fans.Count} ventoinhas · {d.Voltages.Count} tensões")
+            : (d.Error ?? (d.NeedsElevation ? Lang.Pick("Waiting for administrator permission.", "Aguardando permissão de administrador.") : Lang.Pick("Unavailable", "Indisponível")));
     }
 
     static void SetSensorList(ItemsControl list, UIElement empty, List<SensorReading> readings, string unit)
@@ -461,8 +462,8 @@ public partial class MainWindow : Window
 
         if (started == null)
         {
-            MessageBox.Show("A elevação foi cancelada ou não pôde ser iniciada. Execute o ProcessHunter como administrador para liberar os sensores profundos.",
-                "Sensores Profundos", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(Lang.Pick("The administrator request was cancelled or could not start. Run ProcessHunter as administrator to unlock the deep sensors.", "A elevação foi cancelada ou não pôde ser iniciada. Execute o ProcessHunter como administrador para liberar os sensores profundos."),
+                Lang.Pick("Deep Sensors", "Sensores Profundos"), MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
         ExitApplication();
@@ -484,8 +485,8 @@ public partial class MainWindow : Window
             BannerHealth.BorderBrush = (Brush)FindResource("OkTileBrush");
             IconHealth.Text = "\uE73E";
             IconHealth.Foreground = (Brush)FindResource("OkBrush");
-            TxtHealthTitle.Text = "Sistema Saudável — Nenhum Gargalo Detectado";
-            TxtHealthSub.Text = "CPU, memória, GPU, VRAM e discos estão operando dentro das margens ideais.";
+            TxtHealthTitle.Text = Lang.Pick("System Healthy: No Bottleneck Detected", "Sistema Saudável — Nenhum Gargalo Detectado");
+            TxtHealthSub.Text = Lang.Pick("CPU, memory, GPU, VRAM and disks are working within a healthy range.", "CPU, memória, GPU, VRAM e discos estão operando dentro das margens ideais.");
         }
         else
         {
@@ -494,8 +495,8 @@ public partial class MainWindow : Window
             BannerHealth.BorderBrush = (Brush)FindResource(hasCrit ? "DangerLineBrush" : "WarnBrush");
             IconHealth.Text = "\uE7BA";
             IconHealth.Foreground = (Brush)FindResource(hasCrit ? "DangerBrush" : "WarnBrush");
-            TxtHealthTitle.Text = $"{active.Count} Alerta(s) / Possíveis Gargalos Ativos";
-            TxtHealthSub.Text = "Analise as evidências abaixo para compreender o diagnóstico antes de tomar qualquer ação.";
+            TxtHealthTitle.Text = Lang.Pick($"{active.Count} Active Alert(s) / Possible Bottlenecks", $"{active.Count} Alerta(s) / Possíveis Gargalos Ativos");
+            TxtHealthSub.Text = Lang.Pick("Read the evidence below to understand the diagnosis before taking any action.", "Analise as evidências abaixo para compreender o diagnóstico antes de tomar qualquer ação.");
         }
 
         var findingsVm = active.Select(f => new
@@ -505,7 +506,7 @@ public partial class MainWindow : Window
             f.Explanation,
             f.Evidence,
             f.Suggestions,
-            LastSeenText = $"Ativo há {Fmt.Duration(DateTime.Now - f.FirstSeen)}"
+            LastSeenText = Lang.Pick($"Active for {Fmt.Duration(DateTime.Now - f.FirstSeen)}", $"Ativo há {Fmt.Duration(DateTime.Now - f.FirstSeen)}")
         }).ToList();
         ListFindings.ItemsSource = findingsVm;
     }
@@ -525,15 +526,15 @@ public partial class MainWindow : Window
 
         // Picos
         float maxCpu = HistSpkCpu.Values?.Length > 0 ? HistSpkCpu.Values.Max() : 0;
-        HistPeakCpu.Text = $"Pico Recente: {maxCpu:0.#}%";
+        HistPeakCpu.Text = Lang.Pick($"Recent peak: {maxCpu:0.#}%", $"Pico Recente: {maxCpu:0.#}%");
         float maxRam = HistSpkRam.Values?.Length > 0 ? HistSpkRam.Values.Max() : 0;
-        HistPeakRam.Text = $"Pico Recente: {maxRam:0.#}%";
+        HistPeakRam.Text = Lang.Pick($"Recent peak: {maxRam:0.#}%", $"Pico Recente: {maxRam:0.#}%");
         float maxGpu = HistSpkGpu.Values?.Length > 0 ? HistSpkGpu.Values.Max() : 0;
-        HistPeakGpu.Text = $"Pico Recente: {maxGpu:0.#}%";
+        HistPeakGpu.Text = Lang.Pick($"Recent peak: {maxGpu:0.#}%", $"Pico Recente: {maxGpu:0.#}%");
         float maxDisk = dSum.Length > 0 ? dSum.Max() : 0;
-        HistPeakDisk.Text = $"Pico Recente: {maxDisk:0.#} MB/s";
+        HistPeakDisk.Text = Lang.Pick($"Recent peak: {maxDisk:0.#} MB/s", $"Pico Recente: {maxDisk:0.#} MB/s");
 
-        TxtStorageSize.Text = $"Espaço utilizado pelo histórico: {Fmt.Bytes(_history.SizeBytes())}";
+        TxtStorageSize.Text = Lang.Pick($"Space used by the history: {Fmt.Bytes(_history.SizeBytes())}", $"Espaço utilizado pelo histórico: {Fmt.Bytes(_history.SizeBytes())}");
     }
 
     // ==================== NAVEGAÇÃO ====================
@@ -586,7 +587,7 @@ public partial class MainWindow : Window
             PanelProcDetails.Visibility = Visibility.Visible;
             ImgSelIcon.Source = sel.Icon;
             TxtSelTitle.Text = $"{sel.Name} (PID {sel.Pid})";
-            TxtSelRuntime.Text = $"Em execução há {sel.RuntimeText} · Prioridade: {sel.Priority}";
+            TxtSelRuntime.Text = Lang.Pick($"Running for {sel.RuntimeText} · Priority: {sel.Priority}", $"Em execução há {sel.RuntimeText} · Prioridade: {sel.Priority}");
             TxtSelPath.Text = sel.PathText;
             TxtSelSigNote.Text = sel.Sample.Details.SignatureNote ?? sel.SignatureText;
         }
@@ -611,14 +612,14 @@ public partial class MainWindow : Window
     {
         if (GridProcesses.SelectedItem is not ProcessItemViewModel sel)
         {
-            MessageBox.Show("Selecione um processo na tabela.", "ProcessHunter", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(Lang.Pick("Select a process in the table.", "Selecione um processo na tabela."), "ProcessHunter", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 
         if (ProcessActions.IsProtected(sel.Pid, sel.Name, out var reason))
         {
-            MessageBox.Show($"Este processo não pode ser finalizado pelo ProcessHunter.\n\nMotivo:\n{reason}",
-                "Ação Bloqueada — Processo Crítico", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(Lang.Pick($"ProcessHunter cannot end this process.\n\nReason:\n{reason}", $"Este processo não pode ser finalizado pelo ProcessHunter.\n\nMotivo:\n{reason}"),
+                Lang.Pick("Action Blocked: Critical Process", "Ação Bloqueada — Processo Crítico"), MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
@@ -630,7 +631,7 @@ public partial class MainWindow : Window
 
         var res = ProcessActions.Kill(sel.Pid, sel.Name, isTree);
         if (!res.Ok)
-            MessageBox.Show(res.Message, "Não foi possível finalizar", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(res.Message, Lang.Pick("Could not end the process", "Não foi possível finalizar"), MessageBoxButton.OK, MessageBoxImage.Error);
     }
 
     private void CtxPriority_Click(object sender, RoutedEventArgs e)
@@ -639,7 +640,7 @@ public partial class MainWindow : Window
         if (!Enum.TryParse<ProcessPriorityClass>(mi.Tag?.ToString(), out var cls)) return;
 
         var res = ProcessActions.SetPriority(sel.Pid, sel.Name, cls);
-        if (!res.Ok) MessageBox.Show(res.Message, "Alterar Prioridade", MessageBoxButton.OK, MessageBoxImage.Warning);
+        if (!res.Ok) MessageBox.Show(res.Message, Lang.Pick("Change Priority", "Alterar Prioridade"), MessageBoxButton.OK, MessageBoxImage.Warning);
     }
 
     private void CtxOpenLocation_Click(object sender, RoutedEventArgs e)
@@ -675,11 +676,11 @@ public partial class MainWindow : Window
 
     private void BtnExportProcs_Click(object sender, RoutedEventArgs e)
     {
-        var sfd = new SaveFileDialog { Filter = "Arquivo CSV (*.csv)|*.csv", FileName = $"processos-{DateTime.Now:yyyyMMdd-HHmm}.csv" };
+        var sfd = new SaveFileDialog { Filter = Lang.Pick("CSV file (*.csv)|*.csv", "Arquivo CSV (*.csv)|*.csv"), FileName = Lang.Pick($"processes-{DateTime.Now:yyyyMMdd-HHmm}.csv", $"processos-{DateTime.Now:yyyyMMdd-HHmm}.csv") };
         if (sfd.ShowDialog() == true)
         {
             File.WriteAllText(sfd.FileName, Exporter.ProcessesCsv(_engine.LastProcs));
-            MessageBox.Show("Tabela de processos exportada com sucesso!", "Exportação Concluída", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(Lang.Pick("The process table was exported.", "Tabela de processos exportada com sucesso!"), Lang.Pick("Export Finished", "Exportação Concluída"), MessageBoxButton.OK, MessageBoxImage.Information);
         }
     }
 
@@ -689,7 +690,7 @@ public partial class MainWindow : Window
         if (_engine.Last == null) return;
         _snapshotA = Snapshot.Capture(_engine.Last.Sys, _engine.Last.Procs);
         BtnCaptureB.IsEnabled = true;
-        TxtSnapshotStatus.Text = $"Ponto A capturado às {_snapshotA.Time:HH:mm:ss} ({_snapshotA.ByName.Count} processos). Abra o aplicativo desejado e clique no Ponto B.";
+        TxtSnapshotStatus.Text = Lang.Pick($"Point A captured at {_snapshotA.Time:HH:mm:ss} ({_snapshotA.ByName.Count} processes). Open the app you want to measure and click Point B.", $"Ponto A capturado às {_snapshotA.Time:HH:mm:ss} ({_snapshotA.ByName.Count} processos). Abra o aplicativo desejado e clique no Ponto B.");
     }
 
     private void BtnCaptureB_Click(object sender, RoutedEventArgs e)
@@ -705,50 +706,50 @@ public partial class MainWindow : Window
             DMemText = $"{(d.DMem >= 0 ? "+" : "")}{Fmt.Bytes(d.DMem)}",
             DVramText = $"{(d.DVram >= 0 ? "+" : "")}{Fmt.Bytes(d.DVram)}",
             DGpuText = $"{(d.DGpu >= 0 ? "+" : "")}{d.DGpu:0}%",
-            NewText = d.IsNew ? "Sim" : "Não"
+            NewText = d.IsNew ? Lang.Pick("Yes", "Sim") : Lang.Pick("No", "Não")
         }).ToList();
 
         GridSnapshotDiff.ItemsSource = diffVm;
         GridSnapshotDiff.Visibility = Visibility.Visible;
-        TxtSnapshotStatus.Text = $"Diferença calculada: {_snapshotA.Time:HH:mm:ss} vs {snapshotB.Time:HH:mm:ss} ({diff.Count} processos com alteração relevante).";
+        TxtSnapshotStatus.Text = Lang.Pick($"Difference: {_snapshotA.Time:HH:mm:ss} vs {snapshotB.Time:HH:mm:ss} ({diff.Count} processes with a relevant change).", $"Diferença calculada: {_snapshotA.Time:HH:mm:ss} vs {snapshotB.Time:HH:mm:ss} ({diff.Count} processos com alteração relevante).");
     }
 
     // ==================== EXPORTAÇÕES ====================
     private void BtnExportHistCsv_Click(object sender, RoutedEventArgs e)
     {
-        var sfd = new SaveFileDialog { Filter = "Arquivo CSV (*.csv)|*.csv", FileName = $"historico-{DateTime.Now:yyyyMMdd}.csv" };
+        var sfd = new SaveFileDialog { Filter = Lang.Pick("CSV file (*.csv)|*.csv", "Arquivo CSV (*.csv)|*.csv"), FileName = Lang.Pick($"history-{DateTime.Now:yyyyMMdd}.csv", $"historico-{DateTime.Now:yyyyMMdd}.csv") };
         if (sfd.ShowDialog() == true)
         {
             var data = _history.Load(DateTime.Now.AddDays(-_settings.RetentionDays), DateTime.Now);
             File.WriteAllText(sfd.FileName, Exporter.HistoryCsv(data));
-            MessageBox.Show("Histórico exportado com sucesso em CSV!", "ProcessHunter", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(Lang.Pick("The history was exported to CSV.", "Histórico exportado com sucesso em CSV!"), "ProcessHunter", MessageBoxButton.OK, MessageBoxImage.Information);
         }
     }
 
     private void BtnExportHistJson_Click(object sender, RoutedEventArgs e)
     {
-        var sfd = new SaveFileDialog { Filter = "Arquivo JSON (*.json)|*.json", FileName = $"historico-{DateTime.Now:yyyyMMdd}.json" };
+        var sfd = new SaveFileDialog { Filter = Lang.Pick("JSON file (*.json)|*.json", "Arquivo JSON (*.json)|*.json"), FileName = Lang.Pick($"history-{DateTime.Now:yyyyMMdd}.json", $"historico-{DateTime.Now:yyyyMMdd}.json") };
         if (sfd.ShowDialog() == true)
         {
             var data = _history.Load(DateTime.Now.AddDays(-_settings.RetentionDays), DateTime.Now);
             File.WriteAllText(sfd.FileName, Exporter.HistoryJson(data));
-            MessageBox.Show("Histórico exportado com sucesso em JSON!", "ProcessHunter", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(Lang.Pick("The history was exported to JSON.", "Histórico exportado com sucesso em JSON!"), "ProcessHunter", MessageBoxButton.OK, MessageBoxImage.Information);
         }
     }
 
     private void BtnExportFindings_Click(object sender, RoutedEventArgs e)
     {
-        var sfd = new SaveFileDialog { Filter = "Arquivo JSON (*.json)|*.json", FileName = $"diagnostico-{DateTime.Now:yyyyMMdd}.json" };
+        var sfd = new SaveFileDialog { Filter = Lang.Pick("JSON file (*.json)|*.json", "Arquivo JSON (*.json)|*.json"), FileName = Lang.Pick($"diagnostics-{DateTime.Now:yyyyMMdd}.json", $"diagnostico-{DateTime.Now:yyyyMMdd}.json") };
         if (sfd.ShowDialog() == true)
         {
             File.WriteAllText(sfd.FileName, Exporter.FindingsJson(_engine.Detector.Active));
-            MessageBox.Show("Diagnósticos exportados em JSON!", "ProcessHunter", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(Lang.Pick("The diagnostics were exported to JSON.", "Diagnósticos exportados em JSON!"), "ProcessHunter", MessageBoxButton.OK, MessageBoxImage.Information);
         }
     }
 
     private void BtnClearHist_Click(object sender, RoutedEventArgs e)
     {
-        if (MessageBox.Show("Deseja realmente limpar todo o histórico local?", "Confirmar Limpeza", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)
+        if (MessageBox.Show(Lang.Pick("Do you really want to clear all of the local history?", "Deseja realmente limpar todo o histórico local?"), Lang.Pick("Confirm", "Confirmar Limpeza"), MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)
         {
             _history.Clear();
             UpdateHistoryTab();
@@ -767,7 +768,7 @@ public partial class MainWindow : Window
                 s.Command,
                 s.Location,
                 s.Scope,
-                EnabledText = s.Enabled ? "Habilitado" : "Desabilitado"
+                EnabledText = s.Enabled ? Lang.Pick("Enabled", "Habilitado") : Lang.Pick("Disabled", "Desabilitado")
             }).ToList();
 
             Dispatcher.BeginInvoke(() =>
@@ -809,11 +810,11 @@ public partial class MainWindow : Window
     void ShowTrayMenu()
     {
         var menu = new ContextMenu();
-        var miOpen = new MenuItem { Header = "Abrir ProcessHunter" };
+        var miOpen = new MenuItem { Header = Lang.Pick("Open ProcessHunter", "Abrir ProcessHunter") };
         miOpen.Click += (s, e) => ShowAndRestore();
-        var miHud = new MenuItem { Header = "Exibir / Ocultar HUD Overlay" };
+        var miHud = new MenuItem { Header = Lang.Pick("Show / Hide HUD Overlay", "Exibir / Ocultar HUD Overlay") };
         miHud.Click += (s, e) => ToggleOverlay();
-        var miExit = new MenuItem { Header = "Sair" };
+        var miExit = new MenuItem { Header = Lang.Pick("Exit", "Sair") };
         miExit.Click += (s, e) => ExitApplication();
         menu.Items.Add(miOpen);
         menu.Items.Add(miHud);
@@ -838,7 +839,7 @@ public partial class MainWindow : Window
             e.Cancel = true;
             Hide();
             if (_settings.NotificationsEnabled)
-                _trayIcon.ShowNotification("ProcessHunter", "ProcessHunter continua monitorando em segundo plano.", 1);
+                _trayIcon.ShowNotification("ProcessHunter", Lang.Pick("ProcessHunter keeps monitoring in the background.", "ProcessHunter continua monitorando em segundo plano."), 1);
         }
         else
         {
@@ -864,7 +865,7 @@ public partial class MainWindow : Window
         if (!_settings.NotificationsEnabled) return;
         Dispatcher.BeginInvoke(() =>
         {
-            _trayIcon.ShowNotification("Processo Monitorado", msg, 1);
+            _trayIcon.ShowNotification(Lang.Pick("Watched Process", "Processo Monitorado"), msg, 1);
         });
     }
 

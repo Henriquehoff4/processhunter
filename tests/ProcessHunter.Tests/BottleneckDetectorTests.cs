@@ -59,7 +59,7 @@ public class BottleneckDetectorTests
         input.Now = input.Now.AddSeconds(12);
         detector.Evaluate(input);
 
-        Assert.Contains(detector.Active, f => f.Category == "CPU" && f.Title.Contains("saturada"));
+        Assert.Contains(detector.Active, f => f.Key == "sat-cpu" && f.Category == "CPU");
     }
 
     [Fact]
@@ -90,6 +90,6 @@ public class BottleneckDetectorTests
         input.Now = input.Now.AddSeconds(8);
         detector.Evaluate(input);
 
-        Assert.Contains(detector.Active, f => f.Category == "Memória");
+        Assert.Contains(detector.Active, f => f.Key == "sat-mem");
     }
 }

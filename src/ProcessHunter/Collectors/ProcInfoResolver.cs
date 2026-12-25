@@ -50,14 +50,14 @@ internal static class SignatureVerifier
         try
         {
             int r = VerifyFile(path);
-            if (r == 0) return (SignatureState.Valid, EmbeddedSigner(path), "Assinatura Authenticode válida");
+            if (r == 0) return (SignatureState.Valid, EmbeddedSigner(path), Lang.Pick("Valid Authenticode signature", "Assinatura Authenticode válida"));
             var cat = VerifyCatalog(path, out string? catName);
-            if (cat == 0) return (SignatureState.Valid, null, "Assinado via catálogo do Windows (" + catName + ")");
+            if (cat == 0) return (SignatureState.Valid, null, Lang.Pick("Signed through the Windows catalog (", "Assinado via catálogo do Windows (") + catName + ")");
             uint u = (uint)r;
-            if (u is 0x800B0100 or 0x800B0003 or 0x800B0001) return (SignatureState.Unsigned, null, "Sem assinatura digital (fato informativo; não indica malware)");
-            return (SignatureState.Invalid, EmbeddedSigner(path), $"Assinatura presente porém não confiável (0x{u:X8})");
+            if (u is 0x800B0100 or 0x800B0003 or 0x800B0001) return (SignatureState.Unsigned, null, Lang.Pick("No digital signature (for information; it does not mean malware)", "Sem assinatura digital (fato informativo; não indica malware)"));
+            return (SignatureState.Invalid, EmbeddedSigner(path), Lang.Pick($"Signature present but not trusted (0x{u:X8})", $"Assinatura presente porém não confiável (0x{u:X8})"));
         }
-        catch (Exception e) { return (SignatureState.Unknown, null, "Não foi possível verificar: " + e.Message); }
+        catch (Exception e) { return (SignatureState.Unknown, null, Lang.Pick("Could not check: ", "Não foi possível verificar: ") + e.Message); }
     }
 
     static int VerifyFile(string path)
@@ -177,8 +177,8 @@ internal sealed class ProcInfoResolver : IDisposable
         {
             return Win32.GetPriorityClass(h) switch
             {
-                0x40 => "Baixa", 0x4000 => "Abaixo do normal", 0x20 => "Normal", 0x8000 => "Acima do normal",
-                0x80 => "Alta", 0x100 => "Tempo real", 0x00100000 => "Segundo plano (modo)", 0x00200000 => "Segundo plano (modo)", _ => "—"
+                0x40 => Lang.Pick("Low", "Baixa"), 0x4000 => Lang.Pick("Below normal", "Abaixo do normal"), 0x20 => "Normal", 0x8000 => Lang.Pick("Above normal", "Acima do normal"),
+                0x80 => Lang.Pick("High", "Alta"), 0x100 => Lang.Pick("Realtime", "Tempo real"), 0x00100000 => Lang.Pick("Background (mode)", "Segundo plano (modo)"), 0x00200000 => Lang.Pick("Background (mode)", "Segundo plano (modo)"), _ => "—"
             };
         }
         finally { Win32.CloseHandle(h); }
@@ -202,7 +202,7 @@ internal sealed class ProcInfoResolver : IDisposable
     {
         var path = GetPath(pid);
         d.Path = path;
-        d.User = pid <= 4 ? "SYSTEM" : (GetUser(pid) ?? "(acesso negado)");
+        d.User = pid <= 4 ? "SYSTEM" : (GetUser(pid) ?? Lang.Pick("(access denied)", "(acesso negado)"));
         d.AccessDenied = path == null && pid > 4;
         d.Priority = PriorityName(pid);
         if (path != null && File.Exists(path))
@@ -220,7 +220,7 @@ internal sealed class ProcInfoResolver : IDisposable
         else
         {
             d.Signature = SignatureState.Unknown;
-            d.SignatureNote = path == null ? "Caminho inacessível (processo protegido ou sem permissão)" : "Arquivo não encontrado";
+            d.SignatureNote = path == null ? Lang.Pick("Path not accessible (protected process or no permission)", "Caminho inacessível (processo protegido ou sem permissão)") : Lang.Pick("File not found", "Arquivo não encontrado");
         }
         d.Resolved = true;
     }

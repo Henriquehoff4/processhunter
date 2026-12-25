@@ -20,7 +20,7 @@ internal sealed class GpuCollector : IDisposable
     string? _luid;
 
     public bool NvmlAvailable => _nv.Available;
-    public string Name => _nv.Available ? _nv.Name : "GPU (sem NVML)";
+    public string Name => _nv.Available ? _nv.Name : Lang.Pick("GPU (no NVML)", "GPU (sem NVML)");
 
     void Build()
     {

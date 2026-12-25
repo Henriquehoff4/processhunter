@@ -1,3 +1,4 @@
+using ProcessHunter.Core;
 using ProcessHunter.Diagnostics;
 using Xunit;
 
@@ -52,6 +53,6 @@ public class LeakAnalysisTests
         var res = LeakAnalysis.Analyze(series, stepSeconds: 10, minWindowMinutes: 10);
 
         Assert.False(res.Suspected);
-        Assert.Contains("insuficiente", res.Reason, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains(Lang.Pick("not long enough", "insuficiente"), res.Reason, StringComparison.OrdinalIgnoreCase);
     }
 }

@@ -10,7 +10,7 @@ O **ProcessHunter** foi arquitetado deliberadamente para operar sob a permissão
 ### Impacto nas Permissões:
 | Funcionalidade | Sem Administrador (Padrão) | Com Administrador (Opcional) |
 |---|---|---|
-| **CPU, RAM, Discos, GPU RTX 4060, VRAM** | ✅ 100% Funcional e Preciso | ✅ 100% Funcional |
+| **CPU, RAM, Discos, GPU NVIDIA, VRAM** | ✅ 100% Funcional e Preciso | ✅ 100% Funcional |
 | **Lista de Processos e Métricas** | ✅ Todos os processos do sistema visíveis via `NtQuerySystemInformation` | ✅ Todos os processos |
 | **Finalizar Aplicativos do Usuário** | ✅ Encerra qualquer aplicativo do usuário atual | ✅ Encerra apps de qualquer sessão |
 | **Finalizar Processos do Windows (Kernel/System)** | 🛡️ Bloqueado por segurança | 🛡️ Bloqueado por segurança |
