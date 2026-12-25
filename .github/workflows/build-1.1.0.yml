@@ -1,0 +1,41 @@
+name: Build 1.1.0
+on:
+  push:
+    branches: [build-1.1.0]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: c4041781fae2b4470b5ac2b9c73a0a0bbc2cc901
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet publish src/ProcessHunter/ProcessHunter.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=none -o publish/standalone --nologo -v q
+      - run: ls publish/standalone
+      - run: dotnet publish installer/ProcessHunter.Installer/ProcessHunter.Installer.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=none -o publish/installer --nologo -v q
+      - run: ls publish/installer
+      - name: Opens
+        shell: powershell
+        run: |
+          mkdir clean | Out-Null; copy publish/standalone/ProcessHunter.exe clean
+          $p = Start-Process clean/ProcessHunter.exe -PassThru; Start-Sleep 20; $p.Refresh()
+          if ($p.HasExited -or $p.MainWindowHandle -eq 0) { throw 'did not open' }; Write-Host "window: $($p.MainWindowTitle)"; Stop-Process $p -Force
+      - shell: pwsh
+        run: Get-FileHash 'publish/standalone/ProcessHunter.exe','publish/installer/ProcessHunter-Installer.exe' | ForEach-Object { "$($_.Hash.ToLower())  $(Split-Path $_.Path -Leaf)" }
+      - uses: actions/upload-artifact@v7
+        with:
+          path: publish/standalone/ProcessHunter.exe
+          archive: false
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        with:
+          path: publish/installer/ProcessHunter-Installer.exe
+          archive: false
+          if-no-files-found: error
