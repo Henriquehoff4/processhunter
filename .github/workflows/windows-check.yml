@@ -3,7 +3,7 @@ on:
   push:
     branches: [windows-check]
 permissions:
-  contents: read
+  contents: write
 jobs:
   check:
     runs-on: windows-latest
@@ -35,8 +35,9 @@ jobs:
         if: always()
         shell: powershell
         run: ./tests/ui/installer.ps1 -Exe publish/installer/ProcessHunter-Installer.exe -Lang en -Out out -Target C:\ph-test
-      - uses: actions/upload-artifact@v7
+      - name: Keep the pictures on a temporary branch
         if: always()
-        with:
-          name: shots
-          path: out
+        shell: bash
+        run: |
+          cd out && git init -q && git config user.name ci && git config user.email ci@localhost && git add -A && git commit -qm shots
+          git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}" HEAD:refs/heads/windows-shots

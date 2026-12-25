@@ -5,6 +5,7 @@ $A = [System.Windows.Automation.AutomationElement]; $T = [System.Windows.Automat
 function ById($r, $id) { $r.FindFirst($T::Descendants, (New-Object System.Windows.Automation.PropertyCondition($A::AutomationIdProperty, $id))) }
 function Shot($name) { $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height; $g = [System.Drawing.Graphics]::FromImage($bmp); $g.CopyFromScreen(0, 0, 0, 0, $bmp.Size); $bmp.Save("$Out\$Lang-installer-$name.png") }
 $env:PROCESSHUNTER_LANG = $Lang
+Get-Process ProcessHunter -ErrorAction SilentlyContinue | Stop-Process -Force
 $p = Start-Process $Exe -PassThru
 for ($i = 0; $i -lt 90; $i++) { Start-Sleep -Milliseconds 500; $p.Refresh(); if ($p.HasExited) { throw "exited $($p.ExitCode)" }; if ($p.MainWindowHandle -ne 0) { break } }
 Start-Sleep 2; $p.Refresh(); $root = $A::FromHandle($p.MainWindowHandle); Shot 'start'
