@@ -120,6 +120,8 @@ public class HistoryAndExporterTests
         Assert.Contains("\"Category\": \"Performance\"", json);
         Assert.Contains("\"Subject\": \"test.exe\"", json);
         Assert.Contains("\"Pid\": 1234", json);
+        Assert.Contains("\"Active\": true", json);
+        Assert.Contains("\"LikelyExpected\": false", json);
     }
 
 }
