@@ -1,0 +1,42 @@
+name: Windows check
+on:
+  push:
+    branches: [windows-check]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet publish src/ProcessHunter/ProcessHunter.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=none -o publish/standalone --nologo -v q
+      - run: ls publish/standalone
+      - run: dotnet publish installer/ProcessHunter.Installer/ProcessHunter.Installer.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=none -o publish/installer --nologo -v q
+      - run: ls publish/installer
+      - name: Bigger screen
+        shell: powershell
+        run: Set-DisplayResolution -Width 1920 -Height 1080 -Force
+        continue-on-error: true
+      - name: English
+        if: always()
+        shell: powershell
+        run: mkdir clean | Out-Null; copy publish/standalone/ProcessHunter.exe clean; ./tests/ui/check.ps1 -Exe clean/ProcessHunter.exe -Lang en -Out out
+      - name: Portuguese
+        if: always()
+        shell: powershell
+        run: ./tests/ui/check.ps1 -Exe clean/ProcessHunter.exe -Lang pt-BR -Out out
+      - name: Installer
+        if: always()
+        shell: powershell
+        run: ./tests/ui/installer.ps1 -Exe publish/installer/ProcessHunter-Installer.exe -Lang en -Out out -Target C:\ph-test
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: shots
+          path: out
