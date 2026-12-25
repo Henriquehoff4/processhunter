@@ -2,6 +2,7 @@ using System.IO;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text;
+using ProcessHunter.Core;
 
 namespace ProcessHunter.Native;
 
@@ -60,9 +61,9 @@ internal sealed class Nvml : IDisposable
         try
         {
             int r = nvmlInit_v2();
-            if (r != 0) { Error = $"nvmlInit falhou (código {r})"; return; }
+            if (r != 0) { Error = Lang.Pick($"nvmlInit failed (code {r})", $"nvmlInit falhou (código {r})"); return; }
             nvmlDeviceGetCount_v2(out var count);
-            if (count == 0) { Error = "Nenhuma GPU NVIDIA encontrada pelo NVML"; return; }
+            if (count == 0) { Error = Lang.Pick("NVML found no NVIDIA GPU", "Nenhuma GPU NVIDIA encontrada pelo NVML"); return; }
             nvmlDeviceGetHandleByIndex_v2(0, out _dev);
             var sb = new StringBuilder(96); nvmlDeviceGetName(_dev, sb, 96); Name = sb.ToString();
             var dv = new StringBuilder(32); nvmlSystemGetDriverVersion(dv, 32); Driver = dv.ToString();
@@ -70,7 +71,7 @@ internal sealed class Nvml : IDisposable
         }
         catch (Exception e) when (e is DllNotFoundException or EntryPointNotFoundException or BadImageFormatException)
         {
-            Error = "NVML (nvml.dll) indisponível: " + e.Message;
+            Error = Lang.Pick("NVML (nvml.dll) unavailable: ", "NVML (nvml.dll) indisponível: ") + e.Message;
         }
     }
 
@@ -106,13 +107,13 @@ internal sealed class Nvml : IDisposable
     internal static string DescribeThrottle(ulong r)
     {
         var l = new List<string>();
-        if ((r & 0x4) != 0) l.Add("limite de potência (SW)");
-        if ((r & 0x8) != 0) l.Add("limite térmico (HW slowdown)");
-        if ((r & 0x20) != 0) l.Add("limite de potência (SW power cap)");
-        if ((r & 0x40) != 0) l.Add("limite térmico (SW)");
-        if ((r & 0x80) != 0) l.Add("freio de energia (HW)");
-        if ((r & 0x2) != 0) l.Add("clocks de aplicação");
-        return l.Count == 0 ? "nenhum" : string.Join(", ", l);
+        if ((r & 0x4) != 0) l.Add(Lang.Pick("power limit (SW)", "limite de potência (SW)"));
+        if ((r & 0x8) != 0) l.Add(Lang.Pick("thermal limit (HW slowdown)", "limite térmico (HW slowdown)"));
+        if ((r & 0x20) != 0) l.Add(Lang.Pick("power limit (SW power cap)", "limite de potência (SW power cap)"));
+        if ((r & 0x40) != 0) l.Add(Lang.Pick("thermal limit (SW)", "limite térmico (SW)"));
+        if ((r & 0x80) != 0) l.Add(Lang.Pick("power brake (HW)", "freio de energia (HW)"));
+        if ((r & 0x2) != 0) l.Add(Lang.Pick("application clocks", "clocks de aplicação"));
+        return l.Count == 0 ? Lang.Pick("none", "nenhum") : string.Join(", ", l);
     }
 
     public void Dispose()

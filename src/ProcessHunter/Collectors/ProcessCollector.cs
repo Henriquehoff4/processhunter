@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using ProcessHunter.Core;
 using ProcessHunter.Native;
 using L = ProcessHunter.Native.SysProcLayout;
 
@@ -64,7 +65,7 @@ internal sealed class ProcessCollector : IDisposable
             };
             ushort len = *(ushort*)(p + L.ImageNameLen);
             IntPtr np = *(IntPtr*)(p + L.ImageNamePtr);
-            r.Name = len > 0 && np != IntPtr.Zero ? new string((char*)np, 0, len / 2) : (r.Pid == 0 ? "Ociosidade do Sistema" : "System");
+            r.Name = len > 0 && np != IntPtr.Zero ? new string((char*)np, 0, len / 2) : (r.Pid == 0 ? Lang.Pick("System Idle Process", "Ociosidade do Sistema") : "System");
             into.Add(r);
             uint next = *(uint*)(p + L.NextEntry);
             if (next == 0) break;

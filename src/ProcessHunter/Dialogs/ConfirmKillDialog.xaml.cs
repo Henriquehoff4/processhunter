@@ -1,4 +1,5 @@
 using System.Windows;
+using ProcessHunter.Core;
 
 namespace ProcessHunter.Dialogs;
 
@@ -9,11 +10,11 @@ public partial class ConfirmKillDialog : Window
     public ConfirmKillDialog(string processName, int pid, bool isTree)
     {
         InitializeComponent();
-        TxtProcName.Text = isTree ? $"Árvore de Processos: {processName}" : $"Processo: {processName}";
-        TxtPid.Text = $"PID: {pid} · Encerrar dependentes: {(isTree ? "Sim (Árvore completa)" : "Não")}";
+        TxtProcName.Text = isTree ? Lang.Pick($"Process Tree: {processName}", $"Árvore de Processos: {processName}") : Lang.Pick($"Process: {processName}", $"Processo: {processName}");
+        TxtPid.Text = Lang.Pick($"PID: {pid} · End child processes: {(isTree ? "Yes (whole tree)" : "No")}", $"PID: {pid} · Encerrar dependentes: {(isTree ? "Sim (Árvore completa)" : "Não")}");
         if (isTree)
         {
-            TxtSub.Text = "Todos os processos filhos associados também serão finalizados.";
+            TxtSub.Text = Lang.Pick("All of its child processes will be ended too.", "Todos os processos filhos associados também serão finalizados.");
         }
     }
 

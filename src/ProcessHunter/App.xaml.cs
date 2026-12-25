@@ -22,8 +22,8 @@ public partial class App : System.Windows.Application
         catch (AbandonedMutexException) { _ownsMutex = true; }
         if (!_ownsMutex)
         {
-            MessageBox.Show("O ProcessHunter já está em execução no seu computador.\nVerifique a bandeja do sistema (System Tray) ao lado do relógio do Windows.",
-                "ProcessHunter Já em Execução", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(Lang.Pick("ProcessHunter is already running on your computer.\nLook in the system tray, next to the Windows clock.", "O ProcessHunter já está em execução no seu computador.\nVerifique a bandeja do sistema (System Tray) ao lado do relógio do Windows."),
+                Lang.Pick("ProcessHunter Is Already Running", "ProcessHunter Já em Execução"), MessageBoxButton.OK, MessageBoxImage.Information);
             Shutdown();
             return;
         }
@@ -37,8 +37,8 @@ public partial class App : System.Windows.Application
         DispatcherUnhandledException += (s, args) =>
         {
             LogCrash(args.Exception);
-            MessageBox.Show($"Ocorreu um erro no ProcessHunter:\n\n{args.Exception?.Message}\n\nDetalhes gravados em %APPDATA%\\ProcessHunter\\crash.log",
-                "Erro — ProcessHunter", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(Lang.Pick($"Something went wrong in ProcessHunter:\n\n{args.Exception?.Message}\n\nDetails were written to %APPDATA%\\ProcessHunter\\crash.log", $"Ocorreu um erro no ProcessHunter:\n\n{args.Exception?.Message}\n\nDetalhes gravados em %APPDATA%\\ProcessHunter\\crash.log"),
+                Lang.Pick("Error: ProcessHunter", "Erro — ProcessHunter"), MessageBoxButton.OK, MessageBoxImage.Error);
             args.Handled = true;
         };
     }

@@ -240,7 +240,7 @@ public sealed class MonitorEngine : IDisposable
             {
                 // Nunca derruba o tick principal: degrada para "indisponível" (ex.: assembly LHM ausente em build sem RID).
                 Debug.WriteLine("deep sensor error: " + ex);
-                _lastDeepSample = new DeepSensors { Time = now, Available = false, Error = "Motor de sensores indisponível: " + ex.Message };
+                _lastDeepSample = new DeepSensors { Time = now, Available = false, Error = Lang.Pick("Sensor engine unavailable: ", "Motor de sensores indisponível: ") + ex.Message };
             }
         }
 
@@ -261,13 +261,13 @@ public sealed class MonitorEngine : IDisposable
         var running = new HashSet<string>(procs.Where(p => Settings.WatchedProcesses.Contains(p.Name, StringComparer.OrdinalIgnoreCase)).Select(p => p.Name), StringComparer.OrdinalIgnoreCase);
         if (_watchInit)
         {
-            foreach (var n in running.Except(_watchRunning)) WatchEvent?.Invoke($"{n} foi iniciado");
-            foreach (var n in _watchRunning.Except(running)) WatchEvent?.Invoke($"{n} foi encerrado");
+            foreach (var n in running.Except(_watchRunning)) WatchEvent?.Invoke(Lang.Pick($"{n} has started", $"{n} foi iniciado"));
+            foreach (var n in _watchRunning.Except(running)) WatchEvent?.Invoke(Lang.Pick($"{n} has ended", $"{n} foi encerrado"));
         }
         _watchRunning = running; _watchInit = true;
     }
 
-    static string ShortEngine(string t) => t switch { "3D" => "3D", "Compute_0" or "Compute_1" => "Compute", "Copy" => "Cópia", "VideoDecode" => "Decod. vídeo", "VideoEncode" => "Codif. vídeo", "VideoProcessing" => "Proc. vídeo", _ => t };
+    static string ShortEngine(string t) => t switch { "3D" => "3D", "Compute_0" or "Compute_1" => "Compute", "Copy" => Lang.Pick("Copy", "Cópia"), "VideoDecode" => Lang.Pick("Video dec.", "Decod. vídeo"), "VideoEncode" => Lang.Pick("Video enc.", "Codif. vídeo"), "VideoProcessing" => Lang.Pick("Video proc.", "Proc. vídeo"), _ => t };
 
     static string Top(List<ProcSample> l, Func<ProcSample, double> f, string fmt)
     {

@@ -74,17 +74,17 @@ public sealed class ProcessItemViewModel : INotifyPropertyChanged
     public string Priority => _sample.Details.Priority ?? "Normal";
     public string RuntimeText => Fmt.Duration(DateTime.Now - _sample.StartTime);
     public ImageSource? Icon => _sample.Details.Icon;
-    public string PathText => _sample.Details.Path ?? (_sample.Pid <= 4 ? "Kernel" : "(sem acesso)");
-    public string UserText => _sample.Details.User ?? "(carregando...)";
+    public string PathText => _sample.Details.Path ?? (_sample.Pid <= 4 ? "Kernel" : Lang.Pick("(no access)", "(sem acesso)"));
+    public string UserText => _sample.Details.User ?? Lang.Pick("(loading...)", "(carregando...)");
     public string VendorText => _sample.Details.Company ?? _sample.Details.Signer ?? (_sample.Pid <= 4 ? "Microsoft Windows" : "—");
     public bool IsProtected => _sample.IsProtected;
 
     public string SignatureText => _sample.Details.Signature switch
     {
-        SignatureState.Valid => "Válida",
-        SignatureState.Invalid => "Não confiável",
-        SignatureState.Unsigned => "Sem assinatura",
-        SignatureState.Pending => "Verificando...",
+        SignatureState.Valid => Lang.Pick("Valid", "Válida"),
+        SignatureState.Invalid => Lang.Pick("Not trusted", "Não confiável"),
+        SignatureState.Unsigned => Lang.Pick("Not signed", "Sem assinatura"),
+        SignatureState.Pending => Lang.Pick("Checking...", "Verificando..."),
         _ => "—"
     };
 

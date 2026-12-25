@@ -80,7 +80,7 @@ internal sealed class DeepSensorCollector : IDisposable
         if (_computer == null)
         {
             d.Available = false;
-            d.Error = _failReason ?? "Não foi possível inicializar o motor de sensores.";
+            d.Error = _failReason ?? Lang.Pick("Could not start the sensor engine.", "Não foi possível inicializar o motor de sensores.");
             return d;
         }
 
@@ -98,9 +98,9 @@ internal sealed class DeepSensorCollector : IDisposable
         if (!d.Available && d.Error == null)
         {
             d.Error = d.PawnIoMissing
-                ? "O driver PawnIO não está instalado. Instale o PawnIO para liberar os sensores da CPU e da placa-mãe."
+                ? Lang.Pick("The PawnIO driver is not installed. Install PawnIO to unlock the CPU and motherboard sensors.", "O driver PawnIO não está instalado. Instale o PawnIO para liberar os sensores da CPU e da placa-mãe.")
                 : _elevated
-                    ? "O motor abriu, mas nenhum sensor respondeu. A Integridade de Memória (HVCI) pode estar bloqueando o driver PawnIO."
+                    ? Lang.Pick("The engine opened, but no sensor answered. Memory Integrity (HVCI) may be blocking the PawnIO driver.", "O motor abriu, mas nenhum sensor respondeu. A Integridade de Memória (HVCI) pode estar bloqueando o driver PawnIO.")
                     : null;
         }
         return d;
