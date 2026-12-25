@@ -115,6 +115,11 @@ public class HistoryAndExporterTests
         Assert.Contains("\"Explanation\": \"CPU usage is consistently high.\"", json);
         Assert.Contains("\"CPU usage: 95%\"", json);
         Assert.Contains("\"Check resource-intensive processes.\"", json);
+        Assert.Contains("\"Key\": \"high-cpu\"", json);
+        Assert.Contains("\"Severity\": 1", json);
+        Assert.Contains("\"Category\": \"Performance\"", json);
+        Assert.Contains("\"Subject\": \"test.exe\"", json);
+        Assert.Contains("\"Pid\": 1234", json);
     }
 
 }
