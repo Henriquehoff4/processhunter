@@ -169,7 +169,12 @@ public static class Exporter
             Signature = p.Details.Signature.ToString(), Started = p.StartTime
         }), new JsonSerializerOptions { WriteIndented = true });
 
-    public static string FindingsJson(IEnumerable<Finding> f) => JsonSerializer.Serialize(f, new JsonSerializerOptions { WriteIndented = true });
+        public static string FindingsJson(IEnumerable<Finding> f) =>
+        JsonSerializer.Serialize(f, new JsonSerializerOptions
+        {
+            WriteIndented = true,
+            IncludeFields = true
+        });
 }
 
 /// <summary>Comparação "antes e depois" de abrir um aplicativo (agregado por nome de processo).</summary>

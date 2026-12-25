@@ -92,4 +92,36 @@ public class HistoryAndExporterTests
         Assert.Equal(500_000_000, newAppDiff.DVram);
         Assert.Equal(40.0, newAppDiff.DGpu);
     }
+
+    [Fact]
+    public void FindingsJson_ExportsFindingDetails()
+    {
+        var finding = new Finding
+        {
+            Key = "high-cpu",
+            Severity = Severity.Warning,
+            Category = "Performance",
+            Title = "High CPU usage",
+            Explanation = "CPU usage is consistently high.",
+            Evidence = new List<string> { "CPU usage: 95%" },
+            Suggestions = new List<string> { "Check resource-intensive processes." },
+            Subject = "test.exe",
+            Pid = 1234
+        };
+
+        var json = Exporter.FindingsJson(new[] { finding });
+
+        Assert.Contains("\"Title\": \"High CPU usage\"", json);
+        Assert.Contains("\"Explanation\": \"CPU usage is consistently high.\"", json);
+        Assert.Contains("\"CPU usage: 95%\"", json);
+        Assert.Contains("\"Check resource-intensive processes.\"", json);
+        Assert.Contains("\"Key\": \"high-cpu\"", json);
+        Assert.Contains("\"Severity\": 1", json);
+        Assert.Contains("\"Category\": \"Performance\"", json);
+        Assert.Contains("\"Subject\": \"test.exe\"", json);
+        Assert.Contains("\"Pid\": 1234", json);
+        Assert.Contains("\"Active\": true", json);
+        Assert.Contains("\"LikelyExpected\": false", json);
+    }
+
 }
