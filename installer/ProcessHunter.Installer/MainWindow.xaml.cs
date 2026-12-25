@@ -134,7 +134,7 @@ pause
         {
             using var key = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\ProcessHunter");
             key.SetValue("DisplayName", "ProcessHunter — Ultimate System Monitor");
-            key.SetValue("DisplayVersion", "1.0.0");
+            key.SetValue("DisplayVersion", "1.1.0");
             key.SetValue("Publisher", "ProcessHunter");
             key.SetValue("InstallLocation", installDir);
             key.SetValue("DisplayIcon", exePath);

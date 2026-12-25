@@ -1225,7 +1225,7 @@
 
                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                     <TextBlock x:Name="StatusTickTime" Text="{l:Pick 'Collection: —', 'Coleta: —'}" Style="{StaticResource Caption}" Margin="0,0,18,0"/>
-                    <TextBlock Text="ProcessHunter v1.0.0 · 64-bit" Style="{StaticResource Caption}"/>
+                    <TextBlock Text="ProcessHunter v1.1.0 · 64-bit" Style="{StaticResource Caption}"/>
                 </StackPanel>
             </Grid>
         </Border>
